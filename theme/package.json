@@ -26,7 +26,7 @@
   "devDependencies": {
     "@docusaurus/module-type-aliases": "^3.10.2",
     "@docusaurus/types": "^3.10.2",
-    "baseline-browser-mapping": "^2.10.21"
+    "baseline-browser-mapping": "^2.11.41"
   },
   "browserslist": {
     "production": [
