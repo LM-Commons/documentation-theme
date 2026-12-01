@@ -9,7 +9,7 @@ import path from 'path';
 import {fileURLToPath} from 'url';
 import {themes as prismThemes} from 'prism-react-renderer';
 import {packageConfig} from "./projectConfig";
-import {discordURL} from "@site/discordUrl";
+import {discordURL} from "./discordUrl";
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 

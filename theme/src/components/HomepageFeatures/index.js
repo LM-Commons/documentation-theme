@@ -3,7 +3,7 @@ import Heading from '@theme/Heading';
 import styles from './styles.module.css';
 import Link from "@docusaurus/Link";
 import {packageConfig} from "@site/projectConfig";
-import Introduction from "@site/introduction";
+import Introduction from "@site/introduction.md";
 import {discordURL} from "@site/discordUrl";
 
 export default function HomepageFeatures() {
