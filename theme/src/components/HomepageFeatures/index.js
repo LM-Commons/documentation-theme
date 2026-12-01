@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import Heading from '@theme/Heading';
 import styles from './styles.module.css';
 import Link from "@docusaurus/Link";
-import packageConfig from "../../../config/index.js";
+import packageConfig from "@site/config";
 
 export default function HomepageFeatures() {
   return (

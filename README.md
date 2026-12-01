@@ -1,32 +1,60 @@
 # LM-Commons Documentation Theme Files
 
-This repository contains tooling and theme files to build sub-websites for
-LM-Commons packages.
+This repository contains tooling and theme files to build sub-websites for LM-Commons packages.
 
-LM-Commons uses [Docusaurus](https://docusaurus.io) to build static documentation websites. It is
-mandatory to understand how Docusaurus works to develop documentation for the
-package.
+LM-Commons uses [Docusaurus](https://docusaurus.io) to build static documentation websites. It is mandatory to understand how Docusaurus works to develop documentation for the package.
 
 ## Installation Instructions
 
-To add a documentation website for a package, clone this repository into a
-`/docs` folder in the root of the project and then install the dependencies
-using either `yarn` or `npm`.
+To add a documentation website for a package, navigate to the root of your project, download and execute the install-theme scripts:
+
+On Linux/MacOS:
 
 ```bash
-$ git clone https://github.com/lm-commons/documentation-theme docs
-# Delete the git history as you will add the files to the git of the project
-$ rm -rf docs/.git 
-
-$ cd docs
-$ yarn
-# or
-$ npm install
+$ curl -fsSL https://raw.githubusercontent.com/lm-commons/documentation-theme/master/install-theme.sh -o install-theme.sh
+$ ./install-theme --install
 ```
+
+On Windows:
+
+```powershell
+> Invoke-WebRequest https://raw.githubusercontent.com/lm-commons/documentation-theme/master/install-theme.ps1 -OutFile install-theme.ps1
+> .\install-theme.ps1 -Install
+```
+
+Then navigate to the `/docs` folder and install Docusaurus using `npm` or `yarn`:
+
+```shell
+$ cd docs
+$ npm install
+or
+$ yarn
+````
+
+### Updating the theme
+
+To update your local theme from the latest version in [github.com/lm-commons/documentation-theme](https://github.com/LM-Commons/documentation-theme), use the following:
+
+On Linux/MacOS:
+
+```bash
+$ ./install-theme --update 
+```
+
+On Windows:
+
+```powershell
+> .\install-theme.ps1 -Update 
+```
+
+This will download the latest version but it will not overwrite the content of the `/docs/docs` and `/docs/config` folders but will overwrite all other folders under `/docs`, including `package.json` and `yarn.lock`.
+
+> [!WARNING]
+> Install mode deletes the existing `docs/` folder entirely, including your custom content.
 
 ## GitHub Workflows
 
-There are two GitHub action workflows provided to provide Continuous Integration
+There are two GitHub Action workflows provided to provide Continuous Integration
 and deployment to GitHub Pages.
 
 Copy the GitHub action workflows from the `/docs/github-actions` folder to the 
@@ -34,8 +62,8 @@ Copy the GitHub action workflows from the `/docs/github-actions` folder to the
 
 - `continuous-integration-docs.yml` performs a test build on push and pull
 requests to the `/docs` folder.
-- `deploy-to-gh-pages.yml` will run on manual dispatch to build and deploy to
-the `gh_pages` branch.
+- `build-github-pages.yml` will run on manual dispatch to build and deploy to
+the `gh_pages` branch of your repository.
 
 ## Configuration
 

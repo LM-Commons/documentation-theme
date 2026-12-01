@@ -7,7 +7,7 @@ sidebar_position: 1
 
 ## Requirements
 
-- PHP 8.2 or higher
+- PHP 8.3 or higher
 
 ## Installation
 
