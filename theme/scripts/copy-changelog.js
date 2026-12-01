@@ -25,7 +25,7 @@ if (!fs.existsSync(source)) {
   process.exit(0);
 }
 
-const frontMatter = ['title: "CHANGELOG.md"', 'sidebar_position: 9999'];
+const frontMatter = ['title: "Changelog"', 'sidebar_position: 9999'];
 
 let content = fs.readFileSync(source, 'utf8').replace(/^﻿/, '');
 const existing = content.match(/^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/);
