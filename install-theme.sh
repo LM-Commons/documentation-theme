@@ -7,8 +7,8 @@ BRANCH="master"
 SRC="theme"
 DEST="docs"
 
-# Folders inside DEST that "update" mode never touches
-PRESERVE=("docs" "config")
+# Files and folders inside DEST that "update" mode never touches
+PRESERVE=("docs" "projectConfig.js" "blog")
 
 usage() {
   echo "Usage: $0 [-b|--branch <name>] [-i|--install | -u|--update]" >&2
@@ -85,7 +85,7 @@ if [[ "$MODE" == "install" ]]; then
   mkdir -p "$DEST"
 else
   mkdir -p "$DEST"
-  # Drop the protected folders from the staged copy so they can't overwrite yours
+  # Drop the protected items from the staged copy so they can't overwrite yours
   for p in "${PRESERVE[@]}"; do
     rm -rf -- "${STAGE:?}/$p"
   done

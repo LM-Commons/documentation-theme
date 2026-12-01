@@ -47,7 +47,7 @@ On Windows:
 > .\install-theme.ps1 -Update 
 ```
 
-This will download the latest version but it will not overwrite the content of the `/docs/docs` and `/docs/config` folders but will overwrite all other folders under `/docs`, including `package.json` and `yarn.lock`.
+This will download the latest version but it will not overwrite the content of the `/docs/docs`, `/docs/blog` and `/docs/packageConfig.js` folders but will overwrite all other folders under `/docs`, including `package.json` and `yarn.lock`.
 
 > [!WARNING]
 > Install mode deletes the existing `docs/` folder entirely, including your custom content.
@@ -67,7 +67,7 @@ the `gh_pages` branch of your repository.
 
 ## Configuration
 
-Modify the file `config/index.js` to set package specific information:
+Modify the file `packageConfig.js` to set package specific information:
 
 ```javascript
 const packageConfig = {

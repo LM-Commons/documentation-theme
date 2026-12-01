@@ -4,10 +4,23 @@
 // There are various equivalent ways to declare your Docusaurus config.
 // See: https://docusaurus.io/docs/api/docusaurus-config
 
+import fs from 'fs';
+import path from 'path';
+import {fileURLToPath} from 'url';
 import {themes as prismThemes} from 'prism-react-renderer';
-import packageConfig from "./config";
+import {packageConfig} from "./projectConfig";
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
+
+// Add a Changelog navbar link only when docs/changelog.md exists (any case, e.g. CHANGELOG.md
+// as copied by scripts/copy-changelog.js). The doc id is the file name without its extension.
+const docsDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'docs');
+const changelogFile = fs.existsSync(docsDir)
+  ? fs.readdirSync(docsDir).find((file) => file.toLowerCase() === 'changelog.md')
+  : undefined;
+const changelogNavItems = changelogFile
+  ? [{type: 'doc', docId: path.parse(changelogFile).name, label: 'Changelog', position: 'right'}]
+  : [];
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
@@ -104,6 +117,7 @@ const config = {
             label: 'Docs',
           },
 //          {to: '/blog', label: 'Blog', position: 'left'},
+          ...changelogNavItems,
             {
                 href: 'https://lm-commons.github.io',
                 label: 'LM-Commons',
@@ -133,7 +147,7 @@ const config = {
             items: [
               {
                 label: 'GitHub',
-                href: `https://github.com/lmc-commons/${packageConfig.packageName}`,
+                href: `https://github.com/lm-commons/${packageConfig.projectName}`,
               },
             ],
           },
