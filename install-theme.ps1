@@ -22,7 +22,7 @@ $Src   = 'theme'
 $Dest  = 'docs'
 
 # Files and folders inside DEST that "update" mode never touches
-$Preserve = @('docs', 'projectConfig.js')
+$Preserve = @('docs', 'projectConfig.js', 'blog')
 
 $DestPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($PWD.Path, $Dest))
 

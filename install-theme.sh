@@ -8,7 +8,7 @@ SRC="theme"
 DEST="docs"
 
 # Files and folders inside DEST that "update" mode never touches
-PRESERVE=("docs" "projectConfig.js")
+PRESERVE=("docs" "projectConfig.js" "blog")
 
 usage() {
   echo "Usage: $0 [-b|--branch <name>] [-i|--install | -u|--update]" >&2
