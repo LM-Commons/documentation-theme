@@ -47,7 +47,7 @@ On Windows:
 > .\install-theme.ps1 -Update 
 ```
 
-This will download the latest version but it will not overwrite the content of the `/docs/docs` and `/docs/config` folders but will overwrite all other folders under `/docs`.
+This will download the latest version but it will not overwrite the content of the `/docs/docs` and `/docs/config` folders but will overwrite all other folders under `/docs`, including `package.json` and `yarn.lock`.
 
 > [!WARNING]
 > Install mode deletes the existing `docs/` folder entirely, including your custom content.
