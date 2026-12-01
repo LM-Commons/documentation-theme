@@ -5,21 +5,21 @@ param(
     [Parameter(Position = 0)]
     [string]$Branch = 'master',
 
-    [switch]$Replace,   # skip the prompt: delete DEST and extract fresh
+    [switch]$Install,   # skip the prompt: delete DEST and extract fresh
     [switch]$Update     # skip the prompt: overwrite everything except PRESERVE folders
 )
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-if ($Replace -and $Update) {
-    throw "Use either -Replace or -Update, not both."
+if ($Install -and $Update) {
+    throw "Use either -Install or -Update, not both."
 }
 
-$Owner  = 'lm-commons'
-$Repo   = 'documentation-theme'
-$Src    = 'theme'
-$Dest   = 'docs'
+$Owner = 'lm-commons'
+$Repo  = 'documentation-theme'
+$Src   = 'theme'
+$Dest  = 'docs'
 
 # Folders inside DEST that "update" mode never touches
 $Preserve = @('docs', 'config')
@@ -29,18 +29,18 @@ $DestPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($PWD.Path, $
 $destHasContent = (Test-Path -LiteralPath $DestPath -PathType Container) -and
         [bool](Get-ChildItem -LiteralPath $DestPath -Force | Select-Object -First 1)
 
-$mode = if ($Replace) { 'replace' } elseif ($Update) { 'update' } else { '' }
+$mode = if ($Install) { 'install' } elseif ($Update) { 'update' } else { '' }
 
 if ($destHasContent -and -not $mode) {
     $kept    = ($Preserve | ForEach-Object { "$Dest\$_" }) -join ', '
     $choices = @(
-        [System.Management.Automation.Host.ChoiceDescription]::new('&Replace', 'Delete the folder and extract a fresh copy'),
+        [System.Management.Automation.Host.ChoiceDescription]::new('&Install', 'Delete the folder and extract a fresh copy'),
         [System.Management.Automation.Host.ChoiceDescription]::new('&Update',  "Overwrite everything except: $kept"),
         [System.Management.Automation.Host.ChoiceDescription]::new('&Cancel',  'Do nothing')
     )
     $answer = $Host.UI.PromptForChoice("'$DestPath' already exists.", 'What would you like to do?', $choices, 2)
     switch ($answer) {
-        0 { $mode = 'replace' }
+        0 { $mode = 'install' }
         1 { $mode = 'update' }
         default {
             Write-Host "Aborted. '$DestPath' was left untouched."
@@ -49,8 +49,8 @@ if ($destHasContent -and -not $mode) {
     }
 }
 
-# Nothing to replace or update: just a fresh extract
-if (-not $mode) { $mode = 'replace' }
+# Nothing to overwrite: just a fresh install
+if (-not $mode) { $mode = 'install' }
 
 $Top     = "$Repo-$($Branch -replace '/', '-')"
 $Url     = "https://github.com/$Owner/$Repo/archive/refs/heads/$Branch.tar.gz"
@@ -68,7 +68,7 @@ try {
         throw "tar failed with exit code $LASTEXITCODE (does '$Src/' exist on branch '$Branch'?)"
     }
 
-    if ($mode -eq 'replace') {
+    if ($mode -eq 'install') {
         if (Test-Path -LiteralPath $DestPath) {
             Remove-Item -LiteralPath $DestPath -Recurse -Force
         }

@@ -11,17 +11,17 @@ DEST="docs"
 PRESERVE=("docs" "config")
 
 usage() {
-  echo "Usage: $0 [-b|--branch <name>] [-r|--replace | -u|--update]" >&2
-  echo "       $0 [branch] [-r|--replace | -u|--update]" >&2
+  echo "Usage: $0 [-b|--branch <name>] [-i|--install | -u|--update]" >&2
+  echo "       $0 [branch] [-i|--install | -u|--update]" >&2
   exit 2
 }
 
-# -r/--replace or -u/--update skips the prompt
+# -i/--install or -u/--update skips the prompt
 MODE=""
 POSITIONAL_BRANCH_SET=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    -r|--replace) MODE="replace"; shift ;;
+    -i|--install) MODE="install"; shift ;;
     -u|--update)  MODE="update"; shift ;;
     -b|--branch)
       [[ $# -ge 2 && -n "$2" ]] || { echo "Missing value for $1" >&2; usage; }
@@ -50,24 +50,24 @@ if [[ "$DEST_HAS_CONTENT" == true && -z "$MODE" ]]; then
   elif [[ -r /dev/tty ]]; then
     TTY=/dev/tty
   else
-    echo "'$DEST' already exists and there is no terminal to ask. Re-run with --replace or --update." >&2
+    echo "'$DEST' already exists and there is no terminal to ask. Re-run with --install or --update." >&2
     exit 1
   fi
 
   echo "'$DEST' already exists."
-  echo "  [R] Replace - delete it and extract a fresh copy"
+  echo "  [I] Install - delete it and extract a fresh copy"
   echo "  [U] Update  - overwrite everything except: ${PRESERVE[*]/#/$DEST/}"
   echo "  [C] Cancel"
-  read -r -p "Choice [r/u/C]: " reply < "$TTY"
+  read -r -p "Choice [i/u/C]: " reply < "$TTY"
   case "$reply" in
-    [rR]|[rR][eE][pP][lL][aA][cC][eE]) MODE="replace" ;;
+    [iI]|[iI][nN][sS][tT][aA][lL][lL]) MODE="install" ;;
     [uU]|[uU][pP][dD][aA][tT][eE])     MODE="update" ;;
     *) echo "Aborted. '$DEST' was left untouched."; exit 1 ;;
   esac
 fi
 
-# Nothing to replace or update: just a fresh extract
-[[ -z "$MODE" ]] && MODE="replace"
+# Nothing to overwrite: just a fresh install
+[[ -z "$MODE" ]] && MODE="install"
 
 # GitHub names the archive's top-level folder "<repo>-<branch>",
 # with any "/" in the branch name replaced by "-"
@@ -80,7 +80,7 @@ trap 'rm -rf -- "$STAGE"' EXIT
 curl -fsSL "https://github.com/${OWNER}/${REPO}/archive/refs/heads/${BRANCH}.tar.gz" \
   | tar -xz --strip-components=2 -C "$STAGE" "${TOP}/${SRC}"
 
-if [[ "$MODE" == "replace" ]]; then
+if [[ "$MODE" == "install" ]]; then
   rm -rf -- "$DEST"
   mkdir -p "$DEST"
 else
