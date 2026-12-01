@@ -6,7 +6,7 @@ param(
     [string]$Branch = 'master',
 
     [switch]$Install,   # skip the prompt: delete DEST and extract fresh
-    [switch]$Update     # skip the prompt: overwrite everything except PRESERVE folders
+    [switch]$Update     # skip the prompt: overwrite everything except PRESERVE items
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,8 +21,8 @@ $Repo  = 'documentation-theme'
 $Src   = 'theme'
 $Dest  = 'docs'
 
-# Folders inside DEST that "update" mode never touches
-$Preserve = @('docs', 'config')
+# Files and folders inside DEST that "update" mode never touches
+$Preserve = @('docs', 'projectConfig.js')
 
 $DestPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($PWD.Path, $Dest))
 
@@ -74,7 +74,7 @@ try {
         }
     }
     else {
-        # Drop the protected folders from the staged copy so they can't overwrite yours
+        # Drop the protected items from the staged copy so they can't overwrite yours
         foreach ($p in $Preserve) {
             $staged = Join-Path $Stage $p
             if (Test-Path -LiteralPath $staged) {
