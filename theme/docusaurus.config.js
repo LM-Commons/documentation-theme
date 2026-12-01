@@ -124,7 +124,7 @@ const config = {
             items: [
               {
                 label: 'Discord',
-                to: 'https://discord.gg/nAAu7AhR',
+                to: 'https://discord.gg/kUQsnPSGA',
               },
             ],
           },
