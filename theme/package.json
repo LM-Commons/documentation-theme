@@ -4,9 +4,9 @@
   "private": true,
   "scripts": {
     "docusaurus": "docusaurus",
-    "prestart": "node scripts/copy-changelog.js",
+    "prestart": "node scripts/copy-changelog.js && node scripts/check-theme-version.js",
     "start": "docusaurus start",
-    "prebuild": "node scripts/copy-changelog.js",
+    "prebuild": "node scripts/copy-changelog.js && node scripts/check-theme-version.js",
     "build": "docusaurus build",
     "swizzle": "docusaurus swizzle",
     "deploy": "docusaurus deploy",

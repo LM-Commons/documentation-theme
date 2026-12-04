@@ -6,23 +6,30 @@ REPO="documentation-theme"
 BRANCH="master"
 SRC="theme"
 DEST="docs"
+# File written inside DEST recording which branch and commit the theme came from
+VERSION_FILE=".theme-version"
 
 # Files and folders inside DEST that "update" mode never touches
 PRESERVE=("docs" "projectConfig.js" "blog" "introduction.md")
 
 usage() {
-  echo "Usage: $0 [-b|--branch <name>] [-i|--install | -u|--update]" >&2
-  echo "       $0 [branch] [-i|--install | -u|--update]" >&2
+  echo "Usage: $0 [-b|--branch <name>] [-i|--install | -u|--update] [--no-self-update]" >&2
+  echo "       $0 [branch] [-i|--install | -u|--update] [--no-self-update]" >&2
   exit 2
 }
 
+# Kept to restart this script with the same arguments after it updates itself
+ORIG_ARGS=("$@")
+
 # -i/--install or -u/--update skips the prompt
 MODE=""
+SELF_UPDATE=true
 POSITIONAL_BRANCH_SET=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -i|--install) MODE="install"; shift ;;
     -u|--update)  MODE="update"; shift ;;
+    --no-self-update) SELF_UPDATE=false; shift ;;
     -b|--branch)
       [[ $# -ge 2 && -n "$2" ]] || { echo "Missing value for $1" >&2; usage; }
       BRANCH="$2"; shift 2 ;;
@@ -36,6 +43,44 @@ while [[ $# -gt 0 ]]; do
       BRANCH="$1"; POSITIONAL_BRANCH_SET=true; shift ;;
   esac
 done
+
+# Resolve the branch to its current commit, then download that exact commit so the
+# recorded hash always matches the files, even if the branch moves meanwhile
+# A restart after a self-update reuses the commit the first run resolved
+if [[ -n "${THEME_INSTALLER_COMMIT:-}" ]]; then
+  COMMIT="$THEME_INSTALLER_COMMIT"
+else
+  COMMIT="$(curl -fsSL -H "Accept: application/vnd.github.sha" \
+    "https://api.github.com/repos/${OWNER}/${REPO}/commits/${BRANCH}")" \
+    || { echo "Could not resolve branch '${BRANCH}' of ${OWNER}/${REPO}." >&2; exit 1; }
+fi
+if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "Unexpected commit id for branch '${BRANCH}': ${COMMIT}" >&2
+  exit 1
+fi
+
+# Update this script to the version at COMMIT, so it always matches the theme it installs.
+# Skipped when piped into bash (there is no file to replace) and after one restart.
+SELF="${BASH_SOURCE[0]:-}"
+if [[ "$SELF_UPDATE" == true && -z "${THEME_INSTALLER_RESTARTED:-}" && -n "$SELF" && -f "$SELF" ]]; then
+  NEW_SELF="${SELF}.new.$$"
+  if curl -fsSL "https://raw.githubusercontent.com/${OWNER}/${REPO}/${COMMIT}/install-theme.sh" -o "$NEW_SELF" \
+      && [[ -s "$NEW_SELF" ]]; then
+    if cmp -s "$NEW_SELF" "$SELF"; then
+      rm -f -- "$NEW_SELF"
+    else
+      [[ -x "$SELF" ]] && chmod +x "$NEW_SELF"
+      # bash reads a running script as it goes: replace the file (new inode), never overwrite it in place
+      mv -f -- "$NEW_SELF" "$SELF"
+      echo "Updated $(basename -- "$SELF") to ${COMMIT}, restarting..."
+      export THEME_INSTALLER_RESTARTED=1 THEME_INSTALLER_COMMIT="$COMMIT"
+      exec bash "$SELF" ${ORIG_ARGS[@]+"${ORIG_ARGS[@]}"}
+    fi
+  else
+    rm -f -- "$NEW_SELF"
+    echo "Warning: could not download the latest $(basename -- "$SELF"); continuing with this version." >&2
+  fi
+fi
 
 # Work out whether DEST already has content
 DEST_HAS_CONTENT=false
@@ -69,15 +114,14 @@ fi
 # Nothing to overwrite: just a fresh install
 [[ -z "$MODE" ]] && MODE="install"
 
-# GitHub names the archive's top-level folder "<repo>-<branch>",
-# with any "/" in the branch name replaced by "-"
-TOP="${REPO}-${BRANCH//\//-}"
+# GitHub names the archive's top-level folder "<repo>-<commit>"
+TOP="${REPO}-${COMMIT}"
 
 # Download and extract into a staging folder first
 STAGE="$(mktemp -d)"
 trap 'rm -rf -- "$STAGE"' EXIT
 
-curl -fsSL "https://github.com/${OWNER}/${REPO}/archive/refs/heads/${BRANCH}.tar.gz" \
+curl -fsSL "https://github.com/${OWNER}/${REPO}/archive/${COMMIT}.tar.gz" \
   | tar -xz --strip-components=2 -C "$STAGE" "${TOP}/${SRC}"
 
 if [[ "$MODE" == "install" ]]; then
@@ -94,4 +138,13 @@ fi
 # Copy everything (including dotfiles) into DEST, overwriting existing files
 cp -a "$STAGE"/. "$DEST"/
 
-echo "Done (${MODE}): ${OWNER}/${REPO}@${BRANCH}:${SRC}/ -> ${DEST}/"
+# Record where the files came from
+cat > "${DEST}/${VERSION_FILE}" <<EOV
+repository=${OWNER}/${REPO}
+branch=${BRANCH}
+commit=${COMMIT}
+mode=${MODE}
+date=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+EOV
+
+echo "Done (${MODE}): ${OWNER}/${REPO}@${BRANCH} (${COMMIT}):${SRC}/ -> ${DEST}/"
