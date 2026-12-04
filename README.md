@@ -49,6 +49,12 @@ On Windows:
 
 This will download the latest version but it will not overwrite the content of the `/docs/docs`, `/docs/blog` and `/docs/packageConfig.js` folders but will overwrite all other folders under `/docs`, including `package.json` and `yarn.lock`.
 
+Both install and update write `docs/.theme-version`, which records the branch and commit hash the theme files were copied from, the mode used and the date (UTC). Commit this file with your project so you can tell which version of the theme it uses.
+
+Before copying anything, the script also updates itself to the version from the same commit and restarts, so the installer always matches the theme it installs. Use `--no-self-update` (bash) or `-NoSelfUpdate` (PowerShell) to keep your local copy of the script unchanged. A script piped straight into the shell has no file to update, so this step is skipped.
+
+Every `yarn start` and `yarn build` (or their `npm run` versions) runs `scripts/check-theme-version.js`. It reads `docs/.theme-version` and, if the branch the theme was installed from has newer commits, prints a warning with the update command. It only warns: when the file is missing, there is no network or GitHub doesn't answer, the check is skipped and start or build carries on as normal.
+
 > [!WARNING]
 > Install mode deletes the existing `docs/` folder entirely, including your custom content.
 
