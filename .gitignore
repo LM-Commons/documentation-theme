@@ -21,3 +21,5 @@ yarn-error.log*
 
 # Jetbrains filed
 /.idea
+
+CHANGELOG.md

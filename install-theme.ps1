@@ -8,6 +8,8 @@ param(
     [switch]$Install,   # skip the prompt: delete DEST and extract fresh
     [switch]$Update,    # skip the prompt: overwrite everything except PRESERVE items
 
+    [switch]$Force,     # skip the confirmation before "install" overwrites a non-empty DEST
+
     [switch]$NoSelfUpdate   # keep this script as it is instead of updating it from the source repo
 )
 
@@ -115,6 +117,27 @@ if ($destHasContent -and -not $mode) {
 
 # Nothing to overwrite: just a fresh install
 if (-not $mode) { $mode = 'install' }
+
+# "install" deletes DEST: confirm first when it has content, unless -Force was given
+if ($mode -eq 'install' -and $destHasContent -and -not $Force) {
+    $kept    = ($Preserve | ForEach-Object { "$Dest\$_" }) -join ', '
+    $choices = @(
+        [System.Management.Automation.Host.ChoiceDescription]::new('&Yes', "Delete '$DestPath' and extract a fresh copy"),
+        [System.Management.Automation.Host.ChoiceDescription]::new('&No',  'Do nothing')
+    )
+    try {
+        $answer = $Host.UI.PromptForChoice("'$DestPath' is not empty.",
+                "Install deletes everything in it, including: $kept. Overwrite it?", $choices, 1)
+    }
+    catch {
+        # No way to ask, e.g. powershell -NonInteractive
+        throw "'$DestPath' is not empty and there is no way to confirm overwriting it. Re-run with -Force to overwrite it, or with -Update."
+    }
+    if ($answer -ne 0) {
+        Write-Host "Aborted. '$DestPath' was left untouched."
+        exit 1
+    }
+}
 
 # GitHub names the archive's top-level folder "<repo>-<commit>"
 $Top     = "$Repo-$Commit"

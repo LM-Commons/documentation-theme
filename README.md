@@ -22,6 +22,8 @@ On Windows:
 > .\install-theme.ps1 -Install
 ```
 
+Install deletes the `/docs` folder before extracting a fresh copy. If `/docs` is not empty, the script asks you to confirm overwriting it, since that also deletes your own `/docs/docs`, `/docs/blog`, `/docs/projectConfig.js` and `/docs/introduction.md`. Add `--yes` (bash) or `-Force` (PowerShell) to skip that question, for example in automated runs where there is no terminal to answer it.
+
 Then navigate to the `/docs` folder and install Docusaurus using `npm` or `yarn`:
 
 ```shell

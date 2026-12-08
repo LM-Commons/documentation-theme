@@ -13,8 +13,8 @@ VERSION_FILE=".theme-version"
 PRESERVE=("docs" "projectConfig.js" "blog" "introduction.md")
 
 usage() {
-  echo "Usage: $0 [-b|--branch <name>] [-i|--install | -u|--update] [--no-self-update]" >&2
-  echo "       $0 [branch] [-i|--install | -u|--update] [--no-self-update]" >&2
+  echo "Usage: $0 [-b|--branch <name>] [-i|--install | -u|--update] [-y|--yes] [--no-self-update]" >&2
+  echo "       $0 [branch] [-i|--install | -u|--update] [-y|--yes] [--no-self-update]" >&2
   exit 2
 }
 
@@ -23,12 +23,15 @@ ORIG_ARGS=("$@")
 
 # -i/--install or -u/--update skips the prompt
 MODE=""
+# -y/--yes skips the confirmation before "install" overwrites a non-empty DEST
+ASSUME_YES=false
 SELF_UPDATE=true
 POSITIONAL_BRANCH_SET=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -i|--install) MODE="install"; shift ;;
     -u|--update)  MODE="update"; shift ;;
+    -y|--yes)     ASSUME_YES=true; shift ;;
     --no-self-update) SELF_UPDATE=false; shift ;;
     -b|--branch)
       [[ $# -ge 2 && -n "$2" ]] || { echo "Missing value for $1" >&2; usage; }
@@ -88,13 +91,21 @@ if [[ -d "$DEST" && -n "$(ls -A "$DEST")" ]]; then
   DEST_HAS_CONTENT=true
 fi
 
-if [[ "$DEST_HAS_CONTENT" == true && -z "$MODE" ]]; then
-  # Read from the terminal so this also works when piped in via stdin
+# Set TTY to the terminal to read answers from, so prompts also work when piped in via stdin.
+# Returns 1 when there is no terminal.
+find_tty() {
   if [[ -t 0 ]]; then
     TTY=/dev/stdin
-  elif [[ -r /dev/tty ]]; then
+  elif { : < /dev/tty; } 2>/dev/null; then
+    # /dev/tty can exist yet fail to open when there is no controlling terminal
     TTY=/dev/tty
   else
+    return 1
+  fi
+}
+
+if [[ "$DEST_HAS_CONTENT" == true && -z "$MODE" ]]; then
+  if ! find_tty; then
     echo "'$DEST' already exists and there is no terminal to ask. Re-run with --install or --update." >&2
     exit 1
   fi
@@ -113,6 +124,21 @@ fi
 
 # Nothing to overwrite: just a fresh install
 [[ -z "$MODE" ]] && MODE="install"
+
+# "install" deletes DEST: confirm first when it has content, unless --yes was given
+if [[ "$MODE" == "install" && "$DEST_HAS_CONTENT" == true && "$ASSUME_YES" != true ]]; then
+  if ! find_tty; then
+    echo "'$DEST' is not empty and there is no terminal to confirm overwriting it. Re-run with --yes to overwrite it, or with --update." >&2
+    exit 1
+  fi
+
+  echo "'$DEST' is not empty. Install deletes everything in it, including: ${PRESERVE[*]/#/$DEST/}"
+  read -r -p "Overwrite '$DEST'? [y/N]: " reply < "$TTY"
+  case "$reply" in
+    [yY]|[yY][eE][sS]) ;;
+    *) echo "Aborted. '$DEST' was left untouched."; exit 1 ;;
+  esac
+fi
 
 # GitHub names the archive's top-level folder "<repo>-<commit>"
 TOP="${REPO}-${COMMIT}"
