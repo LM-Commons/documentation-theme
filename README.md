@@ -51,6 +51,8 @@ On Windows:
 
 This will download the latest version but it will not overwrite the content of the `/docs/docs`, `/docs/blog` and `/docs/packageConfig.js` folders but will overwrite all other folders under `/docs`, including `package.json` and `yarn.lock`.
 
+`docusaurus.config.js` is the exception: if your copy differs from the theme's (line endings aside), both install and update ask whether to **keep** your version, **replace** it with the theme's, or show the **differences** first. Add `--config keep` or `--config replace` (bash), or `-Config Keep` or `-Config Replace` (PowerShell), to answer in advance. When there is no terminal to ask, the script keeps your version and prints a warning.
+
 Both install and update write `docs/.theme-version`, which records the branch and commit hash the theme files were copied from, the mode used and the date (UTC). Commit this file with your project so you can tell which version of the theme it uses.
 
 Before copying anything, the script also updates itself to the version from the same commit and restarts, so the installer always matches the theme it installs. Use `--no-self-update` (bash) or `-NoSelfUpdate` (PowerShell) to keep your local copy of the script unchanged. A script piped straight into the shell has no file to update, so this step is skipped.
