@@ -15,7 +15,7 @@ import changelogPagePlugin, {findChangelog} from "./plugins/changelog-page";
 
 // Serve changelog.md (any case, e.g. CHANGELOG.md as copied by scripts/copy-changelog.js)
 // from the site folder, next to introduction.md, as a /changelog page with a navbar link.
-// The page (plugin/changelog-page.js) and the link are added only when the file exists.
+// The page (plugins/changelog-page.js) and the link are added only when the file exists.
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const changelogNavItems = findChangelog(rootDir)
     ? [{to: '/changelog', label: 'Changelog', position: 'left'}]

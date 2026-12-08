@@ -4,7 +4,7 @@ import Layout from '@theme/Layout';
 import MDXContent from '@theme/MDXContent';
 import TOC from '@theme/TOC';
 import TOCCollapsible from '@theme/TOCCollapsible';
-// Resolved to the site folder's changelog.md by plugin/changelog-page.js
+// Resolved to the site folder's changelog.md by plugins/changelog-page.js
 import Changelog, {frontMatter, toc} from '@changelog';
 import styles from './styles.module.css';
 
