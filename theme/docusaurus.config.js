@@ -120,13 +120,12 @@ const config = {
             position: 'left',
             label: 'Docs',
           },
-//          {to: '/blog', label: 'Blog', position: 'left'},
           ...changelogNavItems,
-            {
-                href: 'https://lm-commons.github.io',
-                label: 'LM-Commons',
-                position: 'right',
-            },
+          {
+            href: 'https://lm-commons.github.io',
+            label: 'LM-Commons',
+            position: 'right',
+          },
           {
             href: 'https://github.com/lm-commons/'+packageConfig.projectName,
             label: 'GitHub',
