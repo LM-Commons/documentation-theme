@@ -4,24 +4,22 @@
 // There are various equivalent ways to declare your Docusaurus config.
 // See: https://docusaurus.io/docs/api/docusaurus-config
 
-import fs from 'fs';
 import path from 'path';
 import {fileURLToPath} from 'url';
 import {themes as prismThemes} from 'prism-react-renderer';
 import {packageConfig} from "./projectConfig";
 import {discordURL} from "./discordUrl";
+import changelogPagePlugin, {findChangelog} from "./plugins/changelog-page";
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
-// Add a Changelog navbar link only when docs/changelog.md exists (any case, e.g. CHANGELOG.md
-// as copied by scripts/copy-changelog.js). The doc id is the file name without its extension.
-const docsDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'docs');
-const changelogFile = fs.existsSync(docsDir)
-  ? fs.readdirSync(docsDir).find((file) => file.toLowerCase() === 'changelog.md')
-  : undefined;
-const changelogNavItems = changelogFile
-  ? [{type: 'doc', docId: path.parse(changelogFile).name, label: 'Changelog', position: 'right'}]
-  : [];
+// Serve changelog.md (any case, e.g. CHANGELOG.md as copied by scripts/copy-changelog.js)
+// from the site folder, next to introduction.md, as a /changelog page with a navbar link.
+// The page (plugins/changelog-page.js) and the link are added only when the file exists.
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
+const changelogNavItems = findChangelog(rootDir)
+    ? [{to: '/changelog', label: 'Changelog', position: 'left'}]
+    : [];
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
@@ -99,6 +97,8 @@ const config = {
     ],
   ],
 
+  plugins: [changelogPagePlugin],
+
   themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
@@ -120,13 +120,12 @@ const config = {
             position: 'left',
             label: 'Docs',
           },
-//          {to: '/blog', label: 'Blog', position: 'left'},
           ...changelogNavItems,
-            {
-                href: 'https://lm-commons.github.io',
-                label: 'LM-Commons',
-                position: 'right',
-            },
+          {
+            href: 'https://lm-commons.github.io',
+            label: 'LM-Commons',
+            position: 'right',
+          },
           {
             href: 'https://github.com/lm-commons/'+packageConfig.projectName,
             label: 'GitHub',

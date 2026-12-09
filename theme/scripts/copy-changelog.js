@@ -17,7 +17,7 @@ const path = require('path');
 
 const siteDir = path.resolve(__dirname, '..');
 const source = path.resolve(siteDir, process.argv[2] || path.join('..', 'CHANGELOG.md'));
-const destinationDir = path.resolve(siteDir, process.argv[3] || 'docs');
+const destinationDir = path.resolve(siteDir, process.argv[3] || '');
 const destination = path.join(destinationDir, 'CHANGELOG.md');
 
 if (!fs.existsSync(source)) {
@@ -25,7 +25,7 @@ if (!fs.existsSync(source)) {
   process.exit(0);
 }
 
-const frontMatter = ['title: "Changelog"', 'sidebar_position: 9999'];
+const frontMatter = ['title: Changelog'];
 
 let content = fs.readFileSync(source, 'utf8').replace(/^﻿/, '');
 const existing = content.match(/^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/);

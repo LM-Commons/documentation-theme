@@ -8,6 +8,12 @@ param(
     [switch]$Install,   # skip the prompt: delete DEST and extract fresh
     [switch]$Update,    # skip the prompt: overwrite everything except PRESERVE items
 
+    [switch]$Force,     # skip the confirmation before "install" overwrites a non-empty DEST
+
+    # answer the CHECK_FILES question (e.g. docusaurus.config.js) without asking
+    [ValidateSet('Keep', 'Replace')]
+    [string]$Config,
+
     [switch]$NoSelfUpdate   # keep this script as it is instead of updating it from the source repo
 )
 
@@ -28,6 +34,10 @@ $VersionFile = '.theme-version'
 
 # Files and folders inside DEST that "update" mode never touches
 $Preserve = @('docs', 'projectConfig.js', 'blog', 'introduction.md')
+
+# Theme files a project may have customised: when the project's copy differs from the
+# theme's, ask whether to keep it, replace it or show the differences first
+$CheckFiles = @('docusaurus.config.js')
 
 # Resolve the branch to its current commit, then download that exact commit so the
 # recorded hash always matches the files, even if the branch moves meanwhile
@@ -116,6 +126,54 @@ if ($destHasContent -and -not $mode) {
 # Nothing to overwrite: just a fresh install
 if (-not $mode) { $mode = 'install' }
 
+# "install" deletes DEST: confirm first when it has content, unless -Force was given
+if ($mode -eq 'install' -and $destHasContent -and -not $Force) {
+    $kept    = ($Preserve | ForEach-Object { "$Dest\$_" }) -join ', '
+    $choices = @(
+        [System.Management.Automation.Host.ChoiceDescription]::new('&Yes', "Delete '$DestPath' and extract a fresh copy"),
+        [System.Management.Automation.Host.ChoiceDescription]::new('&No',  'Do nothing')
+    )
+    try {
+        $answer = $Host.UI.PromptForChoice("'$DestPath' is not empty.",
+                "Install deletes everything in it, including: $kept. Overwrite it?", $choices, 1)
+    }
+    catch {
+        # No way to ask, e.g. powershell -NonInteractive
+        throw "'$DestPath' is not empty and there is no way to confirm overwriting it. Re-run with -Force to overwrite it, or with -Update."
+    }
+    if ($answer -ne 0) {
+        Write-Host "Aborted. '$DestPath' was left untouched."
+        exit 1
+    }
+}
+
+# Show how the project's copy of a file differs from the theme's
+function Show-FileDiff {
+    param([string]$Yours, [string]$Theme, [string]$YoursText, [string]$ThemeText)
+
+    if (Get-Command git -ErrorAction SilentlyContinue) {
+        # Unified diff; forward slashes keep git from quoting the paths, so the temporary
+        # staging path can be shown as theme/<file>. The autocrlf settings silence line-ending warnings.
+        $yoursPath = $Yours -replace '\\', '/'
+        $themePath = $Theme -replace '\\', '/'
+        $themeName = "$Src/$(Split-Path -Leaf $Theme)"
+        git -c core.autocrlf=false -c core.safecrlf=false --no-pager diff --no-index --no-prefix --ignore-cr-at-eol -- $yoursPath $themePath |
+                ForEach-Object { $_.Replace($themePath, $themeName) } |
+                Write-Host
+        # git exits with 1 when the files differ, which is expected here
+        $global:LASTEXITCODE = 0
+    }
+    else {
+        # Without git: list the lines found only in one of the two files
+        Compare-Object ($YoursText -split "`n") ($ThemeText -split "`n") |
+                ForEach-Object {
+                    if ($_.SideIndicator -eq '<=') { "- (yours) $($_.InputObject)" }
+                    else                           { "+ (theme) $($_.InputObject)" }
+                } |
+                Write-Host
+    }
+}
+
 # GitHub names the archive's top-level folder "<repo>-<commit>"
 $Top     = "$Repo-$Commit"
 $Url     = "https://github.com/$Owner/$Repo/archive/$Commit.tar.gz"
@@ -131,6 +189,55 @@ try {
     tar.exe -xzf $TmpFile --strip-components=2 -C $Stage "$Top/$Src"
     if ($LASTEXITCODE -ne 0) {
         throw "tar failed with exit code $LASTEXITCODE (does '$Src/' exist on branch '$Branch'?)"
+    }
+
+    # Before anything in DEST is deleted or overwritten, decide about each customisable file.
+    # "Keep" puts the project's copy in the staging folder, so the copy below writes it back.
+    foreach ($f in $CheckFiles) {
+        $yours = Join-Path $DestPath $f
+        $theme = Join-Path $Stage $f
+        if (-not ((Test-Path -LiteralPath $yours -PathType Leaf) -and (Test-Path -LiteralPath $theme -PathType Leaf))) {
+            continue
+        }
+
+        # Line endings are ignored, so a CRLF checkout does not count as a change
+        $yoursText = [System.IO.File]::ReadAllText($yours) -replace "`r", ''
+        $themeText = [System.IO.File]::ReadAllText($theme) -replace "`r", ''
+        if ($yoursText -ceq $themeText) { continue }
+
+        $choice = $Config
+        if (-not $choice) {
+            $choices = @(
+                [System.Management.Automation.Host.ChoiceDescription]::new('&Keep',    'Keep your version'),
+                [System.Management.Automation.Host.ChoiceDescription]::new('&Replace', "Use the theme's version"),
+                [System.Management.Automation.Host.ChoiceDescription]::new('&Diff',    'Show the differences')
+            )
+            while (-not $choice) {
+                try {
+                    $answer = $Host.UI.PromptForChoice("'$yours' is different from the theme's version.",
+                            'What would you like to do?', $choices, 0)
+                }
+                catch {
+                    # No way to ask, e.g. powershell -NonInteractive
+                    Write-Warning "'$yours' is different from the theme's version and there is no way to ask: keeping yours. Re-run with -Config Replace to use the theme's version."
+                    $choice = 'Keep'
+                    break
+                }
+                switch ($answer) {
+                    0 { $choice = 'Keep' }
+                    1 { $choice = 'Replace' }
+                    2 { Show-FileDiff -Yours "$Dest/$f" -Theme $theme -YoursText $yoursText -ThemeText $themeText }
+                }
+            }
+        }
+
+        if ($choice -eq 'Keep') {
+            Copy-Item -LiteralPath $yours -Destination $theme -Force
+            Write-Host "Kept your '$yours'."
+        }
+        else {
+            Write-Host "Replacing '$yours' with the theme's version."
+        }
     }
 
     if ($mode -eq 'install') {
